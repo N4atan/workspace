@@ -1,5 +1,6 @@
+import { number } from "better-auth";
 import { sql } from "drizzle-orm";
-import { sqliteTable, text, integer, index } from "drizzle-orm/sqlite-core";
+import { sqliteTable, text, integer, index, int } from "drizzle-orm/sqlite-core";
 
 export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
@@ -86,3 +87,53 @@ export const verification = sqliteTable(
   },
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
+
+
+
+export const reservations = sqliteTable('reservations', {
+  id: text("id").primaryKey(),
+  author: text("author").notNull(),
+  departament: text('departament').notNull(),
+  date: text("date").notNull(),
+  startAt: text('startAt').notNull(),
+  endAt: text("endAt").notNull(),
+  reason: text("reason").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    .notNull(),
+})
+
+
+export const supplies = sqliteTable('supplies', {
+  id: text("id").primaryKey(),
+  name: text('name').notNull(),
+  school: text('school').notNull(),
+  category: text('category').notNull(),
+  quantity: int('quantity').notNull(),
+  measure: text('measure').notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    .notNull(),
+  userId: text('user_id')
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }) 
+});
+
+
+
+export const suppliesLog = sqliteTable('supplies_log', {
+  id: text("id").primaryKey(),
+  supplyId: text('supply_id')
+    .notNull()
+    .references(() => supplies.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  mov_type: text('mov_type').notNull(),
+  school: text('school').notNull(),
+  quantity: int('quantity').notNull(),
+  observation: text('observation'),
+  userId: text('user_id')
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    .notNull(),
+})

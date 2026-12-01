@@ -9,10 +9,12 @@
     "lint": "eslint"
   },
   "dependencies": {
+    "@daypicker/react": "^10.0.2",
     "@libsql/client": "^0.18.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@tursodatabase/database": "^0.8.4",
     "better-auth": "^1.7.28",
+    "date-fns": "^4.4.0",
     "dotenv": "^18.0.10",
     "drizzle-orm": "^1.0.0-rc.5-ab785fc",
     "lucide-react": "^1.81.0",

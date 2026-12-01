@@ -22,10 +22,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${workSans.className} h-full antialiased`}
     >
+      
       <body className="min-h-full flex flex-col">
-        {children}
+        <main className="p-1 md:p-8 lg:p-24 flex flex-col items-center justify-start gap-8 min-h-screen bg-base-100">
+          {children}
+        </main>
 
-        
+
         <Toaster
           position="bottom-center"
           reverseOrder={false}

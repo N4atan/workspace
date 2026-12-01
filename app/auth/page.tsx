@@ -95,7 +95,7 @@ export default function AuthHome() {
     }
 
     return (
-        <main className="p-4 md:p-8 lg:p-24 flex items-center justify-center gap-8 min-h-screen bg-base-100">
+        <>
 
             <div className="card card-border border-base-content/10 w-full max-w-sm  bg-base-100">
                 <div className="card-body">
@@ -226,6 +226,6 @@ export default function AuthHome() {
 
                 </div>
             </div>
-        </main>
+        </>
     )
 }
