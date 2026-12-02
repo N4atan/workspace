@@ -11,4 +11,14 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
   },
+  user: {
+    additionalFields: {
+      role: {
+        type: "string",
+        required: false,
+        defaultValue: "USER",
+        input: false, // Impede o usuário de tentar se auto-promover a ADMIN no cadastro
+      },
+    },
+  }
 });

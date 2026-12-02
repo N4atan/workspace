@@ -7,6 +7,7 @@ import { Barcode, Boxes, Car, CarFront, Clock, Hammer, ScanBarcode, UserGroup } 
 import { authClient } from "@/src/lib/better-auth/auth-client";
 import { usePathname } from "next/navigation";
 
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     // Estado para controlar a sidebar
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
@@ -23,6 +24,16 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         { to: '/home/carro', label: 'Reservas do Carro', icon: <Car size={16} /> },
         { to: '/home/agendamento', label: 'Agendamento de Sala', icon: <UserGroup size={16} /> },
     ]
+
+    const onLogout = async () => {
+        await authClient.signOut({
+            fetchOptions: {
+                onSuccess: () => {
+                    location.href = '/auth'; // redirect to login page
+                },
+            },
+        });
+    }
 
     return (
         <div className="drawer" data-theme="light">
@@ -60,7 +71,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                         <div tabIndex={0} role="button" className="btn btn-ghost btn-circle avatar">
                             <div className="w-10  rounded-full">
                                 <div className="bg-base-300 w-full h-full flex items-center justify-center text-lg">
-                                    {session?.user.name.slice(0,1).toUpperCase()}
+                                    {session?.user.name.slice(0, 1).toUpperCase()}
                                 </div>
                             </div>
                         </div>
@@ -73,8 +84,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                             <li>
                                 <div className="font-bold">{session?.user.email}</div>
                             </li>
+                            <li>
+                                <div className="font-bold">{session?.user.role}</div>
+                            </li>
                             <li><div className="divider my-0"></div></li>
-                            <li><a>Logout</a></li>
+                            <li onClick={onLogout}><a>Logout</a></li>
                         </ul>
                     </div>
                 </div>
