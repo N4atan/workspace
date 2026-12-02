@@ -24,14 +24,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       
       <body className="min-h-full flex flex-col">
-        <main className="p-1 md:p-8 lg:p-24 flex flex-col items-center justify-start gap-8 min-h-screen bg-base-100">
-          {children}
-        </main>
+        {children}
 
 
         <Toaster
           position="bottom-center"
           reverseOrder={false}
+          containerStyle={{ zIndex: 9999 }}
         />
       </body>
     </html>

@@ -179,3 +179,38 @@ export async function getAllLogs(): Promise<ApiResponse<LogWithUserType[]>> {
         }
     }
 }
+
+export async function deleteSupplier(idItem: string): Promise<ApiResponse<SuppliesType | null>> {
+    try {
+        const session = await auth.api.getSession({
+            headers: await headers(),
+        })
+
+        if (!session) {
+            return {
+                success: false,
+                message: "Usuário não autenticado!",
+                data: null
+            }
+        }
+
+        await db.delete(supplies)
+        .where(eq(supplies.id, idItem));
+        
+
+        revalidatePath('/home/suprimentos');
+
+        return {
+            success: true,
+            message: 'Item removido!',            
+        }
+
+    } catch (error) {
+        return {
+            success: false,
+            error: String(error),
+            message: "Erro Interno!",
+            data: null
+        }
+    }
+}

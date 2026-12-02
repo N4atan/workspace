@@ -11,7 +11,7 @@ import toast from "react-hot-toast";
 
 
 
-export default function AuthHome() {
+export default function HomePage() {
 
     const { data: session } = authClient.useSession()
 
