@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Barcode, Boxes, Car, CarFront, Clock, Hammer, ScanBarcode, UserGroup } from "lucide-react";
 import { authClient } from "@/src/lib/better-auth/auth-client";
 import { usePathname } from "next/navigation";
+import { normalizeRoles } from "@/src/lib/better-auth/roles";
 
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
@@ -14,16 +15,19 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     const { data: session } = authClient.useSession();
 
     const path = usePathname();
+    const userRoles = normalizeRoles(session?.user.role);
+    const canAccess = (allowedRoles: string[]) =>
+        userRoles.includes("admin") || allowedRoles.some((role) => userRoles.includes(role as (typeof userRoles)[number]));
 
     const links = [
-        { to: '/home', label: 'Home', icon: <House size={16} /> },
-        { to: '/home/patrimonio', label: 'Patrimônio', icon: <ScanBarcode size={16} /> },
-        { to: '/home/suprimentos', label: 'Suprimentos', icon: <Boxes size={16} /> },
-        { to: '/home/ponto', label: 'Controle do Ponto', icon: <Clock size={16} /> },
-        { to: '/home/manutencao', label: 'Manutenção', icon: <Hammer size={16} /> },
-        { to: '/home/carro', label: 'Reservas do Carro', icon: <Car size={16} /> },
-        { to: '/home/agendamento', label: 'Agendamento de Sala', icon: <UserGroup size={16} /> },
-    ]
+        { to: '/home', label: 'Home', icon: <House size={16} />, roles: ["admin", "user", "patrimonio", "suprimentos", "ti"] },
+        { to: '/home/patrimonio', label: 'Patrimônio', icon: <ScanBarcode size={16} />, roles: ["patrimonio", "ti"] },
+        { to: '/home/suprimentos', label: 'Suprimentos', icon: <Boxes size={16} />, roles: ["suprimentos", "ti"] },
+        { to: '/home/ponto', label: 'Controle do Ponto', icon: <Clock size={16} />, roles: ["ti"] },
+        { to: '/home/manutencao', label: 'Manutenção', icon: <Hammer size={16} />, roles: ["ti"] },
+        { to: '/home/carro', label: 'Reservas do Carro', icon: <Car size={16} />, roles: ["ti"] },
+        { to: '/home/agendamento', label: 'Agendamento de Sala', icon: <UserGroup size={16} />, roles: ["ti"] },
+    ].filter((link) => canAccess(link.roles));
 
     const onLogout = async () => {
         await authClient.signOut({

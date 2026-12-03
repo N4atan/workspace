@@ -1,4 +1,3 @@
-import { number } from "better-auth";
 import { sql } from "drizzle-orm";
 import { sqliteTable, text, integer, index, int } from "drizzle-orm/sqlite-core";
 
@@ -17,7 +16,12 @@ export const user = sqliteTable("user", {
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
-  role: text('role').notNull().default("USER")
+  role: text("role").notNull().default("user"),
+  
+  // Campos do Plugin Admin
+  banned: integer("banned", { mode: "boolean" }).default(false),
+  banReason: text("ban_reason"),
+  banExpires: integer("ban_expires", { mode: "timestamp_ms" }),
 });
 
 export const session = sqliteTable(
@@ -37,6 +41,9 @@ export const session = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
+      
+    // Campo do Plugin Admin
+    impersonatedBy: text("impersonated_by"),
   },
   (table) => [index("session_userId_idx").on(table.userId)],
 );
@@ -89,8 +96,6 @@ export const verification = sqliteTable(
   (table) => [index("verification_identifier_idx").on(table.identifier)],
 );
 
-
-
 export const reservations = sqliteTable('reservations', {
   id: text("id").primaryKey(),
   author: text("author").notNull(),
@@ -103,7 +108,6 @@ export const reservations = sqliteTable('reservations', {
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .notNull(),
 })
-
 
 export const supplies = sqliteTable('supplies', {
   id: text("id").primaryKey(),
@@ -119,8 +123,6 @@ export const supplies = sqliteTable('supplies', {
     .notNull()
     .references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }) 
 });
-
-
 
 export const suppliesLog = sqliteTable('supplies_log', {
   id: text("id").primaryKey(),

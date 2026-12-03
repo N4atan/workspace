@@ -2,6 +2,8 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { db } from "../../db/sqlite";
 import * as schema from "../../db/sqlite/schemas/schema";
+import { admin } from "better-auth/plugins";
+import { ac, roles } from "./roles";
 
 export const auth = betterAuth({
   database: drizzleAdapter(db, {
@@ -10,15 +12,14 @@ export const auth = betterAuth({
   }),
   emailAndPassword: {
     enabled: true,
+    // disableSignUp: true, // Bloqueia cadastro público
   },
-  user: {
-    additionalFields: {
-      role: {
-        type: "string",
-        required: false,
-        defaultValue: "USER",
-        input: false, // Impede o usuário de tentar se auto-promover a ADMIN no cadastro
-      },
-    },
-  }
+  plugins: [
+    admin({
+      defaultRole: "user",
+      adminRoles: ["admin"],
+      ac,
+      roles,
+    }),
+  ],
 });

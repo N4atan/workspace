@@ -101,7 +101,7 @@ export default function EstoquePage() {
             />
 
             <section className="max-w-6xl w-full mx-auto px-4 py-6 space-y-6">
-                <SuppliesStats supplies={cache} />
+                <SuppliesStats supplies={filteredSupplies} />
                 <SuppliesTable
                     supplies={filteredSupplies}
                     schoolSelected={schoolSelected}
