@@ -3,8 +3,9 @@
 
 
 import { authClient } from "@/src/lib/better-auth/auth-client";
-import { Session } from "better-auth";
-import { ArrowRight, Barcode, Boxes, Car, CarFront, Clock, Hammer, ScanBarcode, UserGroup } from "lucide-react";
+import { normalizeRoles } from "@/src/lib/better-auth/roles";
+import { getAccessibleLinks } from "@/src/lib/navigation";
+import { ArrowRight } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
@@ -14,6 +15,9 @@ import toast from "react-hot-toast";
 export default function HomePage() {
 
     const { data: session } = authClient.useSession()
+    const userRoles = normalizeRoles(session?.user.role);
+    const moduleLinks = getAccessibleLinks(userRoles).filter((link) => link.to !== "/home");
+
 
     return (
         <>
@@ -30,144 +34,36 @@ export default function HomePage() {
 
 
             <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-8xl">
-                <div className="card card-border border-base-content/10 bg-base-100 hover:border-secondary transition-all duration-400">
-                    <div className="card-body">
-                        <div className="badge badge-soft badge-secondary size-14">
-                            <ScanBarcode />
+                {moduleLinks.map((link) => {
+                    const Icon = link.icon;
+
+                    return (
+                        <div
+                            key={link.to}
+                            className={`card card-border border-base-content/10 bg-base-100 hover:border-${link.primaryColor} transition-all duration-400`}
+                        >
+                            <div className="card-body">
+                                <div className={`badge badge-soft badge-${link.primaryColor} size-14`}>
+                                    <Icon />
+                                </div>
+
+                                <h2 className="text-3xl font-bold">{link.label}</h2>
+
+                                <p className="mt-1.5 text-sm text-slate-500 leading-relaxed flex-1">
+                                    {link.description}
+                                </p>
+
+                                <Link
+                                    href={link.to}
+                                    className={`link link-${link.accentColor} link-hover inline-flex items-center gap-2 self-end`}
+                                >
+                                    Acessar
+                                    <ArrowRight size={14} />
+                                </Link>
+                            </div>
                         </div>
-
-                        {/* Título do Módulo e Status */}
-                        <h2 className="text-3xl font-bold">Patrimônio</h2>
-
-                        {/* Descrição do Módulo */}
-                        <p className="mt-1 text-sm text-slate-500 leading-relaxed flex-1">
-                            Agendamento e reserva de veículos da frota.
-                        </p>
-
-
-
-                        <Link href={'/patrimonio'} className="link link-secondary link-hover inline-flex items-center gap-2 self-end ">
-                            Acessar
-                            <ArrowRight size={14} />
-                        </Link>
-                    </div>
-                </div>
-
-                <div className="card card-border border-base-content/10 bg-base-100 hover:border-accent transition-all duration-400">
-                    <div className="card-body">
-                        <div className="badge badge-soft badge-accent size-14">
-                            <Boxes />
-                        </div>
-
-                        {/* Título do Módulo e Status */}
-                        <h2 className="text-3xl font-bold">Suprimentos</h2>
-
-                        {/* Descrição do Módulo */}
-                        <p className="mt-1.5 text-sm text-slate-500 leading-relaxed flex-1">
-                            Controle de materiais, entradas e saídas de itens.
-                        </p>
-
-
-
-                        <Link href={'/home/suprimentos'} className="link link-accent link-hover inline-flex items-center gap-2 self-end ">
-                            Acessar
-                            <ArrowRight size={14} />
-                        </Link>
-                    </div>
-                </div>
-
-                <div className="card card-border border-base-content/10 bg-base-100 hover:border-warning transition-all duration-400">
-                    <div className="card-body">
-                        <div className="badge badge-soft badge-warning size-14">
-                            <Clock />
-                        </div>
-
-                        {/* Título do Módulo e Status */}
-                        <h2 className="text-3xl font-bold">Controle do Ponto</h2>
-
-                        {/* Descrição do Módulo */}
-                        <p className="mt-1.5 text-sm text-slate-500 leading-relaxed flex-1">
-                            Registro de entrada, saída e espelho de ponto
-                        </p>
-
-
-
-                        <Link href={'/ponto'} className="link link-warning link-hover inline-flex items-center gap-2 self-end ">
-                            Acessar
-                            <ArrowRight size={14} />
-                        </Link>
-                    </div>
-                </div>
-
-                <div className="card card-border border-base-content/10 bg-base-100 hover:border-error transition-all duration-400">
-                    <div className="card-body">
-                        <div className="badge badge-soft badge-error size-14">
-                            <Hammer />
-                        </div>
-
-                        {/* Título do Módulo e Status */}
-                        <h2 className="text-3xl font-bold">Manutenção</h2>
-
-                        {/* Descrição do Módulo */}
-                        <p className="mt-1.5 text-sm text-slate-500 leading-relaxed flex-1">
-                            Controle de solicitações internas de reparo.
-                        </p>
-
-
-
-                        <Link href={'/manutencao'} className="link link-error link-hover inline-flex items-center gap-2 self-end ">
-                            Acessar
-                            <ArrowRight size={14} />
-                        </Link>
-                    </div>
-                </div>
-
-                <div className="card card-border border-base-content/10 bg-base-100 hover:border-neutral transition-all duration-400">
-                    <div className="card-body">
-                        <div className="badge badge-soft badge-neutral size-14">
-                            <CarFront />
-                        </div>
-
-                        {/* Título do Módulo e Status */}
-                        <h2 className="text-3xl font-bold">Reservas do Carro</h2>
-
-                        {/* Descrição do Módulo */}
-                        <p className="mt-1.5 text-sm text-slate-500 leading-relaxed flex-1">
-                            Agendamento e reserva de veículos da escola.
-                        </p>
-
-
-
-                        <Link href={'/carro'} className="link link-neutral link-hover inline-flex items-center gap-2 self-end ">
-                            Acessar
-                            <ArrowRight size={14} />
-                        </Link>
-                    </div>
-                </div>
-
-                <div className="card card-border border-base-content/10 bg-base-100 hover:border-primary transition-all duration-400">
-                    <div className="card-body">
-                        <div className="badge badge-soft badge-primary size-14">
-                            <UserGroup />
-                        </div>
-
-                        {/* Título do Módulo e Status */}
-                        <h2 className="text-3xl font-bold">Sala de Reuniões - Uni</h2>
-
-                        {/* Descrição do Módulo */}
-                        <p className="mt-1.5 text-sm text-slate-500 leading-relaxed flex-1">
-                            Consulte a disponibilidade da sala de reuniões e/ou reserve para uso.
-                        </p>
-
-
-
-                        <Link href={'/home/agendamento'} className="link link-primary link-hover inline-flex items-center gap-2 self-end ">
-                            Acessar
-                            <ArrowRight size={14} />
-                        </Link>
-                    </div>
-                </div>
-
+                    );
+                })}
             </section>
 
             {/*

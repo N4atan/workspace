@@ -4,11 +4,11 @@ import { normalizeRoles } from "./better-auth/roles";
 const ROUTE_ROLES: Record<string, string[]> = {
     "/admin": ["admin"],
     "/home/patrimonio": ["admin", "patrimonio", "ti"],
-    "/home/suprimentos": ["admin", "suprimentos", "ti"],
+    "/home/suprimentos": ["admin", "suprimentos"],
     "/home/manutencao": ["admin", "ti"],
-    "/home/ponto": ["admin", "ti"],
-    "/home/carro": ["admin", "ti"],
-    "/home/agendamento": ["admin", "ti"],
+    "/home/ponto": ["admin", 'user'],
+    "/home/carro": ["admin", 'user'],
+    "/home/agendamento": ["admin", "user"],
 };
 
 export function hasPermission(userRole: string | null | undefined, route: string): boolean {
