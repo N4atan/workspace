@@ -37,7 +37,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             />
 
             <div className="drawer-content flex flex-col">
-                <div className="navbar sticky left-0 top-0 z-50 bg-base-100 border-b border-base-content/20 w-full">
+                <div className="navbar sticky left-0 top-0 z-50 bg-base-100 border-b border-base-content/20 w-full no-print">
                     <div className="flex-none lg:hidden">
                         <label htmlFor="my-drawer-2" aria-label="open sidebar" className="btn btn-square btn-ghost drawer-button">
                             <Menu />

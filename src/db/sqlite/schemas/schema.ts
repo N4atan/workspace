@@ -140,3 +140,22 @@ export const suppliesLog = sqliteTable('supplies_log', {
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .notNull(),
 })
+
+
+export const timesheet = sqliteTable('timesheet', {
+  id: text('id').primaryKey(),
+  userId: text('user_id')
+    .notNull()
+    .references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+  date: text('date').notNull(),
+  timeIn: text('time_in'),
+  timeOut: text('time_out'),
+  breakStart: text('break_start'),
+  breakEnd: text('break_end'),
+  totalHours: text('total_hours'),
+  reason: text('reason').notNull(),
+  justification: text('justification'),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
+    .notNull(),
+})

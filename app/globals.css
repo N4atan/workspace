@@ -1,2 +1,18 @@
 @import "tailwindcss";
 @plugin "daisyui";
+
+
+@media print {
+  /* Esconde tudo que tem a classe no-print (botões, header do site, inputs) */
+  .no-print { display: none !important; }
+  
+  /* Mostra o que estava escondido (cabeçalho formal, assinaturas) */
+  .print-only { display: block !important; }
+  .print-flex { display: flex !important; }
+  
+  /* Ajusta o fundo para branco e remove margens */
+  body { background: #FFF !important; color: #000 !important; }
+  
+  /* Ajusta o tamanho da página do PDF */
+  @page { size: A4 portrait; margin: 1.2cm; }
+}

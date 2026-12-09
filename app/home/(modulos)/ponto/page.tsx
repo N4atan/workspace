@@ -1,11 +1,18 @@
 "use client";
 
+import { ApiResponse } from "@/actions/agendamento/reservations-actions";
+import { BasePonto, getAllPontos, salvarPontoAction } from "@/actions/ponto/ponto-actions";
 import { authClient } from "@/src/lib/better-auth/auth-client";
-import { addMinutes, differenceInMinutes, format, parse, startOfDay } from "date-fns";
-import { CheckCheck } from "lucide-react";
+import { addMinutes, differenceInMinutes, eachDayOfInterval, format, isSameDay, parse, startOfDay } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { Table } from "drizzle-orm";
+import { CheckCheck, Printer } from "lucide-react";
+
 import { difference } from "next/dist/build/utils";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { DayPicker } from "react-day-picker";
+import toast from "react-hot-toast";
+import { TablePonto } from "./TablePonto";
 
 const reasons = [
     "Esquecimento de Ponto", "Falta / Ausência", 'Atestado / Declaração Médica', 'Outro motivo'
@@ -17,20 +24,115 @@ type ReasonsType = typeof reasons[number];
 export default function PagePonto() {
     const { data: session } = authClient.useSession();
 
-    const [date, setDate] = useState<Date | undefined>();
+    const [cache, setCache] = useState<BasePonto[]>([]);
 
-    const [entryTime, setEntryTime] = useState<string>('');
+    const [periodView, setPeriodView] = useState<string>('');
+
+    const [selectedDay, setSelectedDay] = useState<string>('');
+    const [timeIn, setTimeIn] = useState<string>('');
     const [breakStart, setBreakStart] = useState<string>('');
     const [breakEnd, setBreakEnd] = useState<string>('');
-    const [exitTime, setExitTime] = useState<string>('');
+    const [timeOut, setTimeOut] = useState<string>('');
+    const [justification, setJustification] = useState<string>('');
+
+
+    const [period, setPeriod] = useState<Date[] | null>(null);
+
+    const changePeriod = (start: string, end: string) => {
+        const interval = eachDayOfInterval({
+            start: new Date(`${start}T12:00:00`),
+            end: new Date(`${end}T12:00:00`),
+        })
+        console.table(interval)
+        setPeriod(interval);
+
+        setPeriodView(
+            `${start} à ${end}`
+        )
+    }
+
 
     const [reasonSelected, setReasonSelected] = useState<ReasonsType | null>(null);
 
-    const resetHorarios = () => {
-        setEntryTime('');
+
+
+
+    const handleSave = async (e: React.FormEvent) => {
+        e.preventDefault(); // Evita que a página recarregue
+
+        // 1. Validações básicas
+        if (!selectedDay || !reasonSelected) {
+            alert("Por favor, preencha o dia e o motivo.");
+            return;
+        }
+
+        // 2. Cria o FormData
+        const formData = new FormData();
+
+        // Anexa as variáveis do useState
+        formData.append('date', selectedDay);
+        formData.append('reason', reasonSelected);
+        formData.append('timeIn', timeIn);
+        formData.append('breakStart', breakStart);
+        formData.append('breakEnd', breakEnd);
+        formData.append('timeOut', timeOut);
+        formData.append('totalHours', calcularTempo()); // O valor já formatado "08:00"
+        formData.append('justification', justification);
+
+
+        // 3. Envia para a Server Action (ou API)
+        // Exemplo usando Server Action:
+
+        const result = await salvarPontoAction(formData);
+
+        if (!result.success) {
+            toast.error(result.message)
+        }
+
+        toast.success(result.message);
+
+        setSelectedDay('');
+        setReasonSelected(null);
+        setTimeIn('');
         setBreakStart('');
         setBreakEnd('');
-        setExitTime('');
+        setTimeOut('');
+        setJustification('');
+    };
+
+    useEffect(() => {
+        const loadCache = async () => {
+            const result = await getAllPontos();
+
+            setCache(result.data!);
+        }
+
+        loadCache()
+    }, [])
+
+
+    const cacheFiltered = useMemo(() => {
+        // Se o cache estiver vazio ou não houver período selecionado, retorna o que tem
+        if (cache.length === 0 || !period) {
+            return [];
+        }
+
+        return cache.filter((ponto) => {
+
+            const datePonto = new Date(`${ponto.date}T12:00:00`);
+
+            return period.some(diaDoPeriodo =>
+                isSameDay(diaDoPeriodo, datePonto)
+            );
+        });
+
+    }, [cache, period]);
+
+    const resetHorarios = () => {
+        setTimeIn('');
+        setBreakStart('');
+        setBreakEnd('');
+        setTimeOut('');
     }
 
     const calcularTempo = () => {
@@ -38,9 +140,9 @@ export default function PagePonto() {
         let totalMinutes = 0;
 
         // Se tem entrada e saída, calcula o tempo total na empresa
-        if (entryTime && exitTime) {
-            const inicio = parse(entryTime, 'HH:mm', dataBase);
-            const fim = parse(exitTime, 'HH:mm', dataBase);
+        if (timeIn && timeOut) {
+            const inicio = parse(timeIn, 'HH:mm', dataBase);
+            const fim = parse(timeOut, 'HH:mm', dataBase);
 
             let tempoTotalNaEmpresa = differenceInMinutes(fim, inicio);
 
@@ -70,35 +172,69 @@ export default function PagePonto() {
         return format(dataMinutos, 'HH:mm');
     };
 
+    const timeStringToMinutes = (timeStr: string) => {
+        if (!timeStr) return 0;
+        const [h, m] = timeStr.split(':').map(Number);
+        return (h * 60) + (m || 0);
+    };
+
+    // 2. Calcula o total usando o useMemo para performance
+    const totalHorasFormatado = useMemo(() => {
+        if (!cacheFiltered || cacheFiltered.length === 0) return "00:00";
+
+        // 1. Soma todos os minutos
+        const totalMinutos = cacheFiltered.reduce((acc, ponto) => {
+            if (!ponto.totalHours) return acc;
+            const [h, m] = ponto.totalHours.split(':').map(Number);
+            return acc + (h * 60) + (m || 0);
+        }, 0);
+
+        // 2. Converte os minutos totais de volta para horas e minutos
+        const horas = Math.floor(totalMinutos / 60);
+        const minutos = totalMinutos % 60;
+
+        // 3. Formata com zero à esquerda
+        return `${String(horas).padStart(2, '0')}h ${String(minutos).padStart(2, '0')}m`;
+    }, [cacheFiltered]);
+
+
     return (
         <>
 
-            {/* CABEÇALHO (Oculto na impressão) */}
-            <header className="bg-primary text-primary-content border-b border-primary-focus shadow-sm no-print">
-                <div className="max-w-3xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2.5">
-                        <div className="w-9 h-9 rounded-lg bg-white/20 border border-white/30 flex items-center justify-center font-extrabold text-lg text-white shadow-sm">
-                            S
-                        </div>
-                        <div>
-                            <h1 className="text-base font-bold leading-tight">Ajuste de Ponto — Senac São Leopoldo</h1>
-                            <p className="text-xs text-primary-content/80">Folha de Ocorrências 2027 • Envio para o RH</p>
-                        </div>
-                    </div>
+            {/* CONTEÚDO PRINCIPAL */}
+            <section className="max-w-3xl w-full mx-auto px-4 py-5 flex-1 space-y-4 print-container">
+                {/* CABEÇALHO VISÍVEL (Harmonizado) */}
+                <div className="card bg-base-100 border border-base-content/10 shadow-sm no-print mb-6">
+                    <div className="card-body p-4 flex-row flex-wrap items-center justify-between gap-3">
 
-                    <div className="flex items-center gap-2">
-                        <button className="btn btn-sm btn-ghost text-white border-white/25 hover:bg-white/10">
-                            Exportar Excel (CSV)
-                        </button>
-                        <button className="btn btn-sm bg-white text-primary hover:bg-base-100 border-none shadow-sm">
-                            Imprimir / PDF RH
-                        </button>
+                        {/* Lado Esquerdo: Logo e Título */}
+                        <div className="flex items-center gap-3">
+                            <div className="w-10 h-10 rounded-xl bg-primary text-primary-content flex items-center justify-center font-black text-xl shadow-sm">
+                                S
+                            </div>
+                            <div>
+                                <h1 className="text-lg font-bold text-base-content leading-tight">Ajuste de Ponto</h1>
+                                <p className="text-xs font-medium text-base-content/60">Senac São Leopoldo • Folha de Ocorrências</p>
+                            </div>
+                        </div>
+
+                        {/* Lado Direito: Botões de Ação */}
+                        <div className="flex items-center gap-2">
+                            <button className="btn btn-sm btn-outline border-base-300 text-base-content/50" disabled>
+                                Exportar Excel (CSV)
+                            </button>
+
+                            <button
+                                onClick={() => window.print()}
+                                className="btn btn-sm btn-primary"
+                                disabled={!period}
+                            >
+                                <Printer size={16} /> Imprimir / PDF RH
+                            </button>
+                        </div>
+
                     </div>
                 </div>
-            </header>
-
-            {/* CONTEÚDO PRINCIPAL */}
-            <main className="max-w-3xl w-full mx-auto px-4 py-5 flex-1 space-y-4 print-container">
 
                 {/* CABEÇALHO EXCLUSIVO PARA IMPRESSÃO */}
                 <div className="hidden print-only border-b-2 border-primary pb-3 mb-4">
@@ -108,18 +244,20 @@ export default function PagePonto() {
                             <h2 className="text-lg font-extrabold text-primary">Formulário de Justificativa e Ajuste de Ponto</h2>
                         </div>
                         <div className="text-right text-xs">
-                            <div className="font-bold text-base-content">Período: 16/01/2027 a 15/02/2027</div>
-                            <div className="text-base-content/60">Emitido em: --/--/----</div>
+                            <div className="font-bold text-base-content">Período: {periodView}</div>
+                            <div className="text-base-content/60">Emitido em: {new Date().toLocaleDateString('pt-BR')}</div>
                         </div>
                     </div>
                     <div className="mt-3 pt-2 border-t border-base-300 flex items-center justify-between gap-4">
                         <div className="text-sm">
                             <span className="text-base-content/60 font-medium">Colaborador(a):</span>
-                            <strong className="text-base-content ml-1">________________________________________</strong>
+                            <strong className="text-base-content ml-1">{session?.user.name}</strong>
                         </div>
                         <div className="bg-primary/10 border-2 border-primary rounded-lg px-3.5 py-1.5 text-right shrink-0">
                             <div className="text-[9px] font-bold uppercase tracking-wider text-primary">Total de Horas no Período</div>
-                            <div className="text-base font-extrabold text-primary leading-tight">00h 00m</div>
+                            <div className="text-base font-extrabold text-primary leading-tight">
+                                {totalHorasFormatado}
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -128,18 +266,18 @@ export default function PagePonto() {
                 <section className="card bg-base-100  border border-base-content/10 no-print">
                     <div className="card-body p-4">
                         <h2 className='card-title text-primary'>
-                            Identificação do Colaborador
+                            1. Identificação do Colaborador
                         </h2>
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">Nome do Colaborador</legend>
-                                <input type="text" className="input" disabled value={session?.user?.name} />
+                                <input type="text" className="input" disabled value={session?.user?.name ?? ''} />
                             </fieldset>
 
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">Email do Colaborador</legend>
-                                <input type="text" className="input" disabled value={session?.user?.email} />
+                                <input type="text" className="input" disabled value={session?.user?.email ?? ''} />
                             </fieldset>
                         </div>
                         <p className="label text-wrap">Seu nome e email serão inseridos automaticamente na folha gerada.</p>
@@ -153,20 +291,20 @@ export default function PagePonto() {
 
                         <div className="flex items-center justify-between">
                             <h2 className='card-title text-primary'>
-                                Formulário de Justificativa e Ajuste de Ponto
+                                2. Formulário de Justificativa e Ajuste de Ponto
                             </h2>
-                            <span className="text-xs font-semibold text-base-content/60">16/01/2027 a 15/02/2027</span>
+                            <span className="text-xs font-semibold text-base-content/60">{periodView}</span>
                         </div>
 
                         {/* Linha 1: Periodo de Apuração */}
                         <fieldset className="fieldset">
-                            <legend className="fieldset-legend">Período de Apuração (2027)</legend>
+                            <legend className="fieldset-legend">2.1 - Período de Apuração (2027)</legend>
 
                             <div className="filter ">
-                                <input className="btn btn-sm checked:btn-primary" type="radio" name="periodo-apuracao" aria-label="16 Jan - 15 Fev" />
-                                <input className="btn btn-sm checked:btn-primary" type="radio" name="periodo-apuracao" aria-label="16 Fev - 15 Mar" />
-                                <input className="btn btn-sm checked:btn-primary" type="radio" name="periodo-apuracao" aria-label="15 Mar - 16 Abr" />
-                                <input className="btn btn-sm btn-soft btn-error filter-reset" type="radio" name="periodo-apuracao" aria-label="x" />
+                                <input onClick={() => changePeriod('2027-01-16', '2027-02-15')} className="btn btn-sm checked:btn-primary" type="radio" name="periodo-apuracao" aria-label="16 Jan - 15 Fev" />
+                                <input onClick={() => changePeriod('2027-02-16', '2027-03-15')} className="btn btn-sm checked:btn-primary" type="radio" name="periodo-apuracao" aria-label="16 Fev - 15 Mar" />
+                                <input onClick={() => changePeriod('2027-03-16', '2027-04-15')} className="btn btn-sm checked:btn-primary" type="radio" name="periodo-apuracao" aria-label="16 Mar - 15 Abr" />
+                                <input onClick={() => {setPeriod(null); setPeriodView('')}} className="btn btn-sm btn-soft btn-error filter-reset" type="radio" name="periodo-apuracao" aria-label="x" />
                             </div>
                         </fieldset>
 
@@ -176,29 +314,41 @@ export default function PagePonto() {
 
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">
-                                    Selecione o Dia da Ocorrência
+                                    2.2 - Selecione o Dia da Ocorrência
                                     <span className="text-error">*</span>
                                 </legend>
 
-                                <button popoverTarget="rdp-popover" className="input" style={{ anchorName: "--rdp" } as React.CSSProperties}>
-                                    {date ? date.toLocaleDateString() : "Selecione o Dia"}
-                                </button>
+                                <select
+                                    className="select "
+                                    defaultValue={''}
+                                    onChange={(e) => setSelectedDay(e.currentTarget.value)}
+                                    required
+                                    disabled={!period}
+                                >
+                                    <option disabled value={''}>Selecione o dia</option>
 
-                                <div popover="auto" id="rdp-popover" className="dropdown border border-base-content/20 shadow-md rounded-md" style={{ positionAnchor: "--rdp" } as React.CSSProperties}>
-                                    <DayPicker className="react-day-picker" mode="single" selected={date} onSelect={setDate} />
-                                </div>
+                                    {period && period.map((day) => (
+                                        <option key={day.toLocaleDateString('pt-BR')} value={format(day, 'yyyy-MM-dd')} className="capitalize">
+                                            {format(day, 'EEEEEE - dd/MM/yyy', { locale: ptBR })}
+                                        </option>
+                                    ))}
+                                </select>
                             </fieldset>
 
                             <fieldset className="fieldset">
                                 <legend className="fieldset-legend">
-                                    Motivo da Ocorrência
+                                    2.3 - Motivo da Ocorrência
                                     <span className="text-error">*</span>
                                 </legend>
 
                                 <select
                                     className="select select-bordered w-full focus:border-primary"
                                     onChange={(e) => setReasonSelected(e.currentTarget.value as ReasonsType)}
+                                    defaultValue={''}
+                                    required
                                 >
+                                    <option disabled value={''}>Selecione o Motivo</option>
+
                                     {reasons.map((r) => (
                                         <option value={r} key={r}>
                                             {r}
@@ -211,7 +361,7 @@ export default function PagePonto() {
                         {/* Linha 3: Horários (Estilo Cartão com 4 inputs) */}
                         <div className="mb-4">
                             <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
-                                <span className="text-xs font-bold text-base-content/70">Horários (preencha os dados do dia)</span>
+                                <span className="text-xs font-bold text-base-content/70">2.4 - Horários (preencha os dados do dia)</span>
 
                                 <div className="flex items-center gap-3">
                                     <div className="flex items-center gap-2 bg-primary/10 border border-primary/30 px-3 py-1 rounded-lg">
@@ -244,8 +394,8 @@ export default function PagePonto() {
                                             type="button"
                                             className="text-[10px] font-semibold text-base-content/60 hover:text-primary bg-base-100 border border-base-300 px-2 py-0.5 rounded cursor-pointer transition-colors"
                                             onClick={() => {
-                                                setEntryTime('08:00');
-                                                setExitTime('17:00');
+                                                setTimeIn('08:00');
+                                                setTimeOut('17:00');
                                             }}
                                         >
                                             08:00 – 17:00
@@ -257,8 +407,9 @@ export default function PagePonto() {
                                             <input
                                                 type="time"
                                                 className="input input-bordered input-sm w-full font-semibold focus:border-primary"
-                                                value={entryTime}
-                                                onChange={(e) => setEntryTime(e.currentTarget.value)}
+                                                value={timeIn}
+                                                required
+                                                onChange={(e) => setTimeIn(e.currentTarget.value)}
                                             />
                                         </div>
                                         <div>
@@ -266,8 +417,9 @@ export default function PagePonto() {
                                             <input
                                                 type="time"
                                                 className="input input-bordered input-sm w-full font-semibold focus:border-primary"
-                                                value={exitTime}
-                                                onChange={(e) => setExitTime(e.currentTarget.value)}
+                                                value={timeOut}
+                                                required
+                                                onChange={(e) => setTimeOut(e.currentTarget.value)}
                                             />
                                         </div>
                                     </div>
@@ -307,6 +459,7 @@ export default function PagePonto() {
                                                 type="time"
                                                 className="input input-bordered input-sm w-full font-semibold focus:border-primary"
                                                 value={breakEnd}
+
                                                 onChange={(e) => setBreakEnd(e.currentTarget.value)}
                                             />
                                         </div>
@@ -320,7 +473,7 @@ export default function PagePonto() {
                         <div className="flex flex-col gap-2">
                             <div className="flex items-center justify-between mb-1">
                                 <label className="label-text text-xs font-bold text-base-content/70">
-                                    Justificativa / Observação para o RH 
+                                    2.5 - Justificativa / Observação para o RH
                                     {reasonSelected == 'Outro motivo' && <span className="text-error"> *</span>}
                                 </label>
                                 <span className="text-[11px] text-base-content/40">Pressione <strong>Enter</strong> para quebrar linha</span>
@@ -333,10 +486,12 @@ export default function PagePonto() {
                                     textarea textarea-bordered w-full flex-1 text-sm leading-relaxed focus:border-primary focus:ring-2 focus:ring-primary/20
                                     
                                 `}
+                                value={justification}
+                                onChange={(e) => setJustification(e.currentTarget.value)}
                                 required={reasonSelected == 'Outro motivo'}
                             ></textarea>
 
-                            <button type="button" className="btn bg-primary text-primary-content hover:bg-primary-focus px-5 py-2.5 text-sm font-bold shadow-sm shrink-0">
+                            <button type="button" onClick={handleSave} className="btn bg-primary text-primary-content hover:bg-primary-focus px-5 py-2.5 text-sm font-bold shadow-sm shrink-0">
                                 <CheckCheck />
                                 Salvar Dia
                             </button>
@@ -345,68 +500,32 @@ export default function PagePonto() {
                     </div>
                 </section>
 
-
-
-
                 {/* 4. LISTA DE REGISTROS DO PERÍODO (TABELA) */}
                 <section className="card bg-base-100  border border-base-content/10 overflow-hidden">
                     <div className="px-4 py-3 bg-base-200 border-b border-base-content/10 flex flex-wrap items-center justify-between gap-2 no-print">
                         <div className="flex items-center gap-2">
                             <h2 className="text-xs font-bold uppercase tracking-wider text-primary">Dias Registrados no Período</h2>
-                            <span className="badge bg-primary text-primary-content border-none text-[11px] font-bold px-2 py-0.5 rounded-full">1</span>
+                            <span className="badge bg-primary text-primary-content border-none text-[11px] font-bold px-2 py-0.5 rounded-full">{cacheFiltered.length}</span>
                         </div>
                         <div className="flex items-center gap-3">
                             <div className="text-xs font-bold text-primary bg-primary/10 px-2.5 py-1 rounded-md">
-                                Total Acumulado: <span className="font-extrabold">08h 00m</span>
+                                Total Acumulado: <span className="font-extrabold">{totalHorasFormatado}</span>
                             </div>
                             <span className="text-[11px] text-base-content/50 hidden sm:inline">Clique em um item para editar</span>
                         </div>
                     </div>
 
-                    <div className="overflow-x-auto">
-                        <table className="table table-sm w-full text-left border-collapse">
-                            <thead>
-                                <tr className="bg-base-200/50 text-[11px] font-bold uppercase text-base-content/60 border-b border-base-300">
-                                    <th className="py-2.5 px-3">Data</th>
-                                    <th className="py-2.5 px-3">Motivo</th>
-                                    <th className="py-2.5 px-3 text-center">Manhã</th>
-                                    <th className="py-2.5 px-3 text-center">Tarde</th>
-                                    <th className="py-2.5 px-3 text-center">Noite</th>
-                                    <th className="py-2.5 px-3 text-center bg-primary/5 text-primary">Horas</th>
-                                    <th className="py-2.5 px-3">Justificativa</th>
-                                    <th className="py-2.5 px-2 text-center no-print w-10"></th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-base-200 text-xs">
-                                {/* Exemplo de linha */}
-                                <tr className="hover:bg-primary/5 transition cursor-pointer">
-                                    <td className="py-2.5 px-3 whitespace-nowrap">
-                                        <div className="font-bold text-base-content">16/01/2027</div>
-                                        <div className="text-[10px] text-base-content/50">Sábado</div>
-                                    </td>
-                                    <td className="py-2.5 px-3 font-semibold text-primary">Esquecimento de Ponto</td>
-                                    <td className="py-2.5 px-3 text-center whitespace-nowrap font-semibold text-base-content">08:00 às 12:00</td>
-                                    <td className="py-2.5 px-3 text-center whitespace-nowrap font-semibold text-base-content">13:00 às 17:00</td>
-                                    <td className="py-2.5 px-3 text-center whitespace-nowrap text-base-content/30">—</td>
-                                    <td className="py-2.5 px-3 text-center whitespace-nowrap bg-primary/5 font-extrabold text-primary">08h 00m</td>
-                                    <td className="py-2.5 px-3 text-base-content/80">Esqueci de bater o ponto na saída.</td>
-                                    <td className="py-2.5 px-2 text-center no-print">
-                                        <button className="text-base-content/40 hover:text-error p-1 rounded cursor-pointer font-bold">✕</button>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
+                    <TablePonto cache={cacheFiltered} />
 
                     {/* QUADRO DE RESUMO PARA IMPRESSÃO */}
                     <div className="hidden print-flex mt-4 p-3 rounded-lg bg-primary/10 border-2 border-primary items-center justify-between">
                         <div>
                             <div className="text-xs font-extrabold uppercase tracking-wide text-primary">Resumo Geral de Horas Trabalhadas (Período)</div>
-                            <div className="text-[11px] text-base-content/60 mt-0.5">1 dia(s) registrado(s) nesta folha</div>
+                            <div className="text-[11px] text-base-content/60 mt-0.5">{cacheFiltered.length} dia(s) registrado(s) nesta folha</div>
                         </div>
                         <div className="text-right">
                             <span className="text-[10px] font-bold uppercase text-base-content/60 block">Carga Horária Total</span>
-                            <span className="text-xl font-extrabold text-primary">08h 00m</span>
+                            <span className="text-xl font-extrabold text-primary">{totalHorasFormatado}</span>
                         </div>
                     </div>
 
@@ -423,7 +542,7 @@ export default function PagePonto() {
                     </div>
                 </section>
 
-            </main>
+            </section>
         </>
     );
 }
