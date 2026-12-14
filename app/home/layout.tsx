@@ -7,10 +7,12 @@ import { authClient } from "@/src/lib/better-auth/auth-client";
 import { usePathname } from "next/navigation";
 import { normalizeRoles } from "@/src/lib/better-auth/roles";
 import { getAccessibleLinks } from "@/src/lib/navigation";
+import { ProfileDropdown, usePageBackgroundColor } from "@/components/ProfileDropdown";
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const { data: session } = authClient.useSession();
+    const { bgColor, isDark, updateBgColor } = usePageBackgroundColor();
 
     const path = usePathname();
     const userRoles = normalizeRoles(session?.user.role);
@@ -59,25 +61,21 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                         </ul>
                     </div>
 
-                    <div className="dropdown dropdown-end">
-                        <div tabIndex={0} role="button" className="btn btn-ghost btn-circle avatar">
-                            <div className="w-10 rounded-full">
-                                <div className="bg-base-300 w-full h-full flex items-center justify-center text-lg">
-                                    {session?.user.name.slice(0, 1).toUpperCase()}
-                                </div>
-                            </div>
-                        </div>
-                        <ul tabIndex={-1} className="menu menu-sm dropdown-content bg-base-100 rounded-box z-1 mt-3 w-52 p-2 shadow">
-                            <li><div className="font-bold">{session?.user.name}</div></li>
-                            <li><div className="font-bold">{session?.user.email}</div></li>
-                            <li><div className="font-bold">{session?.user.role}</div></li>
-                            <li><div className="divider my-0"></div></li>
-                            <li onClick={onLogout}><a>Logout</a></li>
-                        </ul>
-                    </div>
+                    <ProfileDropdown
+                        name={session?.user.name}
+                        email={session?.user.email}
+                        role={session?.user.role}
+                        bgColor={bgColor}
+                        onSelectBgColor={updateBgColor}
+                        onLogout={onLogout}
+                    />
                 </div>
 
-                <main className="p-1 md:p-8 lg:p-24 flex flex-col items-center justify-start gap-8 min-h-screen bg-base-100">
+                <main
+                    data-bg-dark={isDark ? "true" : undefined}
+                    style={bgColor ? { backgroundColor: bgColor } : undefined}
+                    className="group p-1 md:p-8 lg:p-24 flex flex-col items-center justify-start gap-8 min-h-screen bg-base-100 transition-colors duration-200"
+                >
                     {children}
                 </main>
             </div>

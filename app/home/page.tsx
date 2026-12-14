@@ -23,11 +23,13 @@ export default function HomePage() {
         <>
 
             <section className="pt-16 pb-12 text-center">
-                <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-slate-900 leading-tight">
+                <h1 className="text-4xl md:text-5xl font-bold tracking-tight text-slate-900 group-data-[bg-dark=true]:text-white leading-tight transition-colors duration-200">
                     Bem-vindo, {session?.user.name || session?.user.email}.<br />
-                    <span className="bg-gradient-to-r from-indigo-600 to-amber-500 bg-clip-text text-transparent">O que você precisa hoje?</span>
+                    <span className="bg-gradient-to-r from-indigo-600 to-amber-500 group-data-[bg-dark=true]:from-sky-300 group-data-[bg-dark=true]:to-amber-300 bg-clip-text text-transparent">
+                        O que você precisa hoje?
+                    </span>
                 </h1>
-                <p className="mt-4 text-slate-500 max-w-xl mx-auto text-[15px]">
+                <p className="mt-4 text-slate-500 group-data-[bg-dark=true]:text-white/80 max-w-xl mx-auto text-[15px] transition-colors duration-200">
                     Acesse rapidamente os sistemas da empresa. Tudo conectado, seguro e a um clique de distância.
                 </p>
             </section>

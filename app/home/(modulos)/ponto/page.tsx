@@ -27,6 +27,7 @@ export default function PagePonto() {
     const [cache, setCache] = useState<BasePonto[]>([]);
 
     const [periodView, setPeriodView] = useState<string>('');
+    const [emissionDate, setEmissionDate] = useState<string>('');
 
     const [selectedDay, setSelectedDay] = useState<string>('');
     const [timeIn, setTimeIn] = useState<string>('');
@@ -55,7 +56,11 @@ export default function PagePonto() {
     const [reasonSelected, setReasonSelected] = useState<ReasonsType | null>(null);
 
 
+    const loadCache = async () => {
+        const result = await getAllPontos();
 
+        setCache(result.data!);
+    }
 
     const handleSave = async (e: React.FormEvent) => {
         e.preventDefault(); // Evita que a página recarregue
@@ -80,13 +85,13 @@ export default function PagePonto() {
         formData.append('justification', justification);
 
 
-        // 3. Envia para a Server Action (ou API)
-        // Exemplo usando Server Action:
+        
 
         const result = await salvarPontoAction(formData);
 
         if (!result.success) {
-            toast.error(result.message)
+            toast.error(result.message);
+            return;
         }
 
         toast.success(result.message);
@@ -98,14 +103,14 @@ export default function PagePonto() {
         setBreakEnd('');
         setTimeOut('');
         setJustification('');
+
+        loadCache();
     };
 
-    useEffect(() => {
-        const loadCache = async () => {
-            const result = await getAllPontos();
 
-            setCache(result.data!);
-        }
+    useEffect(() => {
+        setEmissionDate(new Date().toLocaleDateString('pt-BR'));
+
 
         loadCache()
     }, [])
@@ -136,7 +141,7 @@ export default function PagePonto() {
     }
 
     const calcularTempo = () => {
-        const dataBase = new Date();
+        const dataBase = new Date(2000, 0, 1);
         let totalMinutes = 0;
 
         // Se tem entrada e saída, calcula o tempo total na empresa
@@ -245,7 +250,7 @@ export default function PagePonto() {
                         </div>
                         <div className="text-right text-xs">
                             <div className="font-bold text-base-content">Período: {periodView}</div>
-                            <div className="text-base-content/60">Emitido em: {new Date().toLocaleDateString('pt-BR')}</div>
+                            <div className="text-base-content/60">Emitido em: {emissionDate}</div>
                         </div>
                     </div>
                     <div className="mt-3 pt-2 border-t border-base-300 flex items-center justify-between gap-4">
@@ -271,12 +276,12 @@ export default function PagePonto() {
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <fieldset className="fieldset">
-                                <legend className="fieldset-legend">Nome do Colaborador</legend>
+                                <legend className="fieldset-legend">1.1 - Nome do Colaborador</legend>
                                 <input type="text" className="input" disabled value={session?.user?.name ?? ''} />
                             </fieldset>
 
                             <fieldset className="fieldset">
-                                <legend className="fieldset-legend">Email do Colaborador</legend>
+                                <legend className="fieldset-legend">1.2 - Email do Colaborador</legend>
                                 <input type="text" className="input" disabled value={session?.user?.email ?? ''} />
                             </fieldset>
                         </div>
@@ -304,7 +309,7 @@ export default function PagePonto() {
                                 <input onClick={() => changePeriod('2027-01-16', '2027-02-15')} className="btn btn-sm checked:btn-primary" type="radio" name="periodo-apuracao" aria-label="16 Jan - 15 Fev" />
                                 <input onClick={() => changePeriod('2027-02-16', '2027-03-15')} className="btn btn-sm checked:btn-primary" type="radio" name="periodo-apuracao" aria-label="16 Fev - 15 Mar" />
                                 <input onClick={() => changePeriod('2027-03-16', '2027-04-15')} className="btn btn-sm checked:btn-primary" type="radio" name="periodo-apuracao" aria-label="16 Mar - 15 Abr" />
-                                <input onClick={() => {setPeriod(null); setPeriodView('')}} className="btn btn-sm btn-soft btn-error filter-reset" type="radio" name="periodo-apuracao" aria-label="x" />
+                                <input onClick={() => { setPeriod(null); setPeriodView('') }} className="btn btn-sm btn-soft btn-error filter-reset" type="radio" name="periodo-apuracao" aria-label="x" />
                             </div>
                         </fieldset>
 

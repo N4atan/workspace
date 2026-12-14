@@ -11,7 +11,7 @@
   .print-flex { display: flex !important; }
   
   /* Ajusta o fundo para branco e remove margens */
-  body { background: #FFF !important; color: #000 !important; }
+  body, main { background: #FFF !important; color: #000 !important; }
   
   /* Ajusta o tamanho da página do PDF */
   @page { size: A4 portrait; margin: 1.2cm; }

@@ -32,11 +32,40 @@ export async function salvarPontoAction(formData: FormData): Promise<ApiResponse
         }
 
         const rawData = Object.fromEntries(formData);
+        const date = String(rawData.date ?? '').trim();
+
+        if (!date) {
+            return {
+                success: false,
+                message: 'Data inválida.',
+                data: null,
+            };
+        }
+
+        const existingPonto = await db
+            .select({ id: timesheet.id })
+            .from(timesheet)
+            .where(
+                and(
+                    eq(timesheet.userId, session.user.id),
+                    eq(timesheet.date, date)
+                )
+            )
+            .limit(1);
+
+        if (existingPonto.length > 0) {
+            return {
+                success: false,
+                message: 'Já possui uma marcação no dia selecionado.',
+                data: null,
+            };
+        }
 
         const payload: BasePonto = {
             id: crypto.randomUUID(),
             userId: session.user.id,
             ...rawData,
+            date,
         } as BasePonto;
 
         await db.insert(timesheet).values(payload);
