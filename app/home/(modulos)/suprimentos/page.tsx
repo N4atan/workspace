@@ -105,6 +105,7 @@ export default function EstoquePage() {
                 <SuppliesTable
                     supplies={filteredSupplies}
                     schoolSelected={schoolSelected}
+                    isLoading={isLoadingSupplies}
                     onMovimentarItem={handleOpenMovimentarItem}
                 />
             </section>
