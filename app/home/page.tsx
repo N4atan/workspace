@@ -12,6 +12,33 @@ import toast from "react-hot-toast";
 
 
 
+const CARD_BORDER_CLASS: Record<string, string> = {
+    primary: "hover:border-primary",
+    secondary: "hover:border-secondary",
+    accent: "hover:border-accent",
+    warning: "hover:border-warning",
+    error: "hover:border-error",
+    neutral: "hover:border-neutral",
+};
+
+const BADGE_COLOR_CLASS: Record<string, string> = {
+    primary: "badge-primary",
+    secondary: "badge-secondary",
+    accent: "badge-accent",
+    warning: "badge-warning",
+    error: "badge-error",
+    neutral: "badge-neutral",
+};
+
+const LINK_COLOR_CLASS: Record<string, string> = {
+    primary: "link-primary",
+    secondary: "link-secondary",
+    accent: "link-accent",
+    warning: "link-warning",
+    error: "link-error",
+    neutral: "link-neutral",
+};
+
 export default function HomePage() {
 
     const { data: session } = authClient.useSession()
@@ -38,14 +65,17 @@ export default function HomePage() {
             <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-8xl">
                 {moduleLinks.map((link) => {
                     const Icon = link.icon;
+                    const cardBorder = CARD_BORDER_CLASS[link.primaryColor] ?? "";
+                    const badgeColor = BADGE_COLOR_CLASS[link.primaryColor] ?? "";
+                    const linkColor = LINK_COLOR_CLASS[link.primaryColor] ?? "";
 
                     return (
                         <div
                             key={link.to}
-                            className={`card card-border border-base-content/10 bg-base-100 hover:border-${link.primaryColor} transition-all duration-400`}
+                            className={`card card-border border-base-content/10 bg-base-100 ${cardBorder} transition-all duration-400`}
                         >
                             <div className="card-body">
-                                <div className={`badge badge-soft badge-${link.primaryColor} size-14`}>
+                                <div className={`badge badge-soft ${badgeColor} size-14`}>
                                     <Icon />
                                 </div>
 
@@ -57,7 +87,7 @@ export default function HomePage() {
 
                                 <Link
                                     href={link.to}
-                                    className={`link link-${link.accentColor} link-hover inline-flex items-center gap-2 self-end`}
+                                    className={`link ${linkColor} link-hover inline-flex items-center gap-2 self-end`}
                                 >
                                     Acessar
                                     <ArrowRight size={14} />

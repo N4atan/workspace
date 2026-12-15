@@ -1,6 +1,7 @@
 "use client";
 
-import { Check, Palette } from "lucide-react";
+import { Check, HatGlasses, IdCard, Palette, SquareArrowDownExit, SquareArrowRightExit, User } from "lucide-react";
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 export interface BgColorPreset {
@@ -51,7 +52,7 @@ export function usePageBackgroundColor() {
 interface ProfileDropdownProps {
     name?: string | null;
     email?: string | null;
-    role?: string | null;
+    isAdmin: boolean;
     bgColor: string;
     onSelectBgColor: (color: string) => void;
     onLogout: () => void;
@@ -60,7 +61,7 @@ interface ProfileDropdownProps {
 export function ProfileDropdown({
     name,
     email,
-    role,
+    isAdmin,
     bgColor,
     onSelectBgColor,
     onLogout,
@@ -77,9 +78,32 @@ export function ProfileDropdown({
                 </div>
             </div>
             <ul tabIndex={-1} className="menu menu-sm dropdown-content bg-base-100 rounded-box z-1 mt-3 w-60 p-2 shadow">
-                <li><div className="font-bold">{name}</div></li>
-                <li><div className="font-bold">{email}</div></li>
-                <li><div className="font-bold">{role}</div></li>
+                <li>
+                    <div className="font-bold">
+                        <User size={12} />
+                        {name}
+                    </div>
+                </li>
+
+                <li>
+                    <div className="">
+                        <IdCard size={12} />
+                        {email}
+                    </div>
+                </li>
+
+                {isAdmin && (
+                    <li>
+                        <Link href="/admin">
+                            <div className="flex items-center gap-2">
+                                <HatGlasses size={12} />
+                                Painel de Administrador
+                            </div>
+                        </Link>
+                    </li>
+                )}
+
+
                 <li><div className="divider my-0"></div></li>
                 <li className="menu-title px-2 pt-1 pb-1">
                     <span className="flex items-center gap-1.5 text-xs font-semibold text-base-content/70">
@@ -100,11 +124,10 @@ export function ProfileDropdown({
                                     aria-pressed={isSelected}
                                     onClick={() => onSelectBgColor(preset.value)}
                                     style={{ backgroundColor: preset.swatch }}
-                                    className={`w-6 h-6 rounded-full border flex items-center justify-center transition-transform hover:scale-110 cursor-pointer ${
-                                        isSelected
-                                            ? "ring-2 ring-primary ring-offset-2 border-primary"
-                                            : "border-base-content/30"
-                                    }`}
+                                    className={`w-6 h-6 rounded-full border flex items-center justify-center transition-transform hover:scale-110 cursor-pointer ${isSelected
+                                        ? "ring-2 ring-primary ring-offset-2 border-primary"
+                                        : "border-base-content/30"
+                                        }`}
                                 >
                                     {isSelected && (
                                         <Check
@@ -118,7 +141,10 @@ export function ProfileDropdown({
                     </div>
                 </li>
                 <li><div className="divider my-0"></div></li>
-                <li onClick={onLogout}><a>Logout</a></li>
+                <li onClick={onLogout}><a>
+                    <SquareArrowRightExit size={12} />
+                    Sair
+                </a></li>
             </ul>
         </div>
     );

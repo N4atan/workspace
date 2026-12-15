@@ -17,7 +17,6 @@ export type NavigationLink = {
   icon: LucideIcon;
   roles: AppRole[];
   primaryColor: string;
-  accentColor: string;
 };
 
 export const navigationLinks: NavigationLink[] = [
@@ -27,7 +26,6 @@ export const navigationLinks: NavigationLink[] = [
     icon: House,
     roles: ["admin", "user", "patrimonio", "suprimentos", "suprimentos_mov", "ti"],
     primaryColor: "primary",
-    accentColor: "secondary",
   },
   {
     to: "/home/patrimonio",
@@ -36,7 +34,6 @@ export const navigationLinks: NavigationLink[] = [
     icon: ScanBarcode,
     roles: ["patrimonio", "ti", "admin"],
     primaryColor: "secondary",
-    accentColor: "primary",
   },
   {
     to: "/home/suprimentos/painel",
@@ -44,8 +41,7 @@ export const navigationLinks: NavigationLink[] = [
     description: "Controle de materiais, entradas e saídas de itens.",
     icon: Boxes,
     roles: ["suprimentos", "admin"],
-    primaryColor: "accent",
-    accentColor: "secondary",
+    primaryColor: "warning",
   },
   {
     to: "/home/ponto",
@@ -53,8 +49,7 @@ export const navigationLinks: NavigationLink[] = [
     description: "Registro de entrada, saída e espelho de ponto.",
     icon: Clock,
     roles: ["admin", 'user'],
-    primaryColor: "warning",
-    accentColor: "accent",
+    primaryColor: "accent",
   },
   {
     to: "/home/manutencao",
@@ -63,7 +58,6 @@ export const navigationLinks: NavigationLink[] = [
     icon: Hammer,
     roles: ["admin", 'suprimentos'],
     primaryColor: "error",
-    accentColor: "warning",
   },
   {
     to: "/home/carro",
@@ -72,7 +66,6 @@ export const navigationLinks: NavigationLink[] = [
     icon: CarFront,
     roles: ["admin", 'user'],
     primaryColor: "neutral",
-    accentColor: "accent",
   },
   {
     to: "/home/agendamento",
@@ -81,7 +74,6 @@ export const navigationLinks: NavigationLink[] = [
     icon: UserGroup,
     roles: ["admin", 'user'],
     primaryColor: "primary",
-    accentColor: "accent",
   },
 ];
 
