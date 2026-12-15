@@ -239,7 +239,12 @@ export function QrCodeModal({
                             className="flex items-center justify-center p-1"
                         >
                             {baseUrl ? (
+                                <>
                                 <QRCodeSVG value={baseUrl} size={176} />
+                                <p className="label text-wrap">
+                                    {baseUrl}
+                                </p>
+                                </>
                             ) : (
                                 <div className="skeleton w-44 h-44" />
                             )}
