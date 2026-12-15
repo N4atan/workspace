@@ -49,7 +49,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     <ProfileDropdown
                         name={session?.user.name}
                         email={session?.user.email}
-                        role={session?.user.role}
+                        isAdmin={session?.user.role?.includes('admin') ?? false}
                         bgColor={bgColor}
                         onSelectBgColor={updateBgColor}
                         onLogout={onLogout}
