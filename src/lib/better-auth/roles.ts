@@ -4,6 +4,7 @@ export const roleNames = [
   "user",
   "admin",
   "suprimentos",
+  "suprimentos_mov",
   "patrimonio",
   "ti",
 ] as const;
@@ -39,6 +40,10 @@ export const roles = {
     session: [],
   }),
   suprimentos: ac.newRole({
+    user: [],
+    session: [],
+  }),
+  suprimentos_mov: ac.newRole({
     user: [],
     session: [],
   }),

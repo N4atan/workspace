@@ -31,8 +31,7 @@ export function QrCodeModal({
     const qrContainerRef = useRef<HTMLDivElement>(null);
 
     const handleOpen = () => {
-        const url = new URL(window.location.href);
-        url.searchParams.set("movimentar", item.id);
+        const url = new URL(`/home/suprimentos/movimentar/${item.id}`, window.location.origin);
         setBaseUrl(url.toString());
         setIsOpen(true);
     };
@@ -241,9 +240,6 @@ export function QrCodeModal({
                             {baseUrl ? (
                                 <>
                                 <QRCodeSVG value={baseUrl} size={176} />
-                                <p className="label text-wrap">
-                                    {baseUrl}
-                                </p>
                                 </>
                             ) : (
                                 <div className="skeleton w-44 h-44" />

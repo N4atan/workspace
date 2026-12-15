@@ -34,9 +34,7 @@ function escapeHtml(value: string): string {
 }
 
 function buildMoveUrl(currentHref: string, itemId: string): string {
-    const url = new URL(currentHref);
-    url.searchParams.set("movimentar", itemId);
-    return url.toString();
+    return new URL(`/home/suprimentos/movimentar/${itemId}`, currentHref).toString();
 }
 
 function chunkArray<T>(items: T[], size: number): T[][] {

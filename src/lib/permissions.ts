@@ -4,6 +4,8 @@ import { normalizeRoles } from "./better-auth/roles";
 const ROUTE_ROLES: Record<string, string[]> = {
     "/admin": ["admin"],
     "/home/patrimonio": ["admin", "patrimonio", "ti"],
+    "/home/suprimentos/movimentar": ["admin", "suprimentos", "suprimentos_mov"],
+    "/home/suprimentos/painel": ["admin", "suprimentos"],
     "/home/suprimentos": ["admin", "suprimentos"],
     "/home/manutencao": ["admin", "ti"],
     "/home/ponto": ["admin", 'user'],

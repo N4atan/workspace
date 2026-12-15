@@ -2,19 +2,29 @@
 
 import { Menu, X } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { authClient } from "@/src/lib/better-auth/auth-client";
 import { usePathname } from "next/navigation";
 import { normalizeRoles } from "@/src/lib/better-auth/roles";
 import { getAccessibleLinks } from "@/src/lib/navigation";
 import { ProfileDropdown, usePageBackgroundColor } from "@/components/ProfileDropdown";
 
+function NavbarModuleTitle() {
+    const path = usePathname();
+    const moduleName = path.split("/")[2];
+
+    return (
+        <div className="mx-2 flex-1 px-2 capitalize">
+            Workspace{moduleName ? ` | ${moduleName}` : ""}
+        </div>
+    );
+}
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
     const [isDrawerOpen, setIsDrawerOpen] = useState(false);
     const { data: session } = authClient.useSession();
     const { bgColor, isDark, updateBgColor } = usePageBackgroundColor();
 
-    const path = usePathname();
     const userRoles = normalizeRoles(session?.user.role);
     const links = getAccessibleLinks(userRoles);
 
@@ -45,7 +55,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                             <Menu />
                         </label>
                     </div>
-                    <div className="mx-2 flex-1 px-2 capitalize">Workspace | {path.split('/')[2]}</div>
+                    <Suspense fallback={<div className="mx-2 flex-1 px-2">Workspace</div>}>
+                        <NavbarModuleTitle />
+                    </Suspense>
                     <div className="hidden flex-none lg:block">
                         <ul className="menu menu-horizontal">
                             {links.map((link) => {

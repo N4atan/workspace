@@ -25,7 +25,7 @@ export const navigationLinks: NavigationLink[] = [
     to: "/home",
     label: "Home",
     icon: House,
-    roles: ["admin", "user", "patrimonio", "suprimentos", "ti"],
+    roles: ["admin", "user", "patrimonio", "suprimentos", "suprimentos_mov", "ti"],
     primaryColor: "primary",
     accentColor: "secondary",
   },
@@ -39,7 +39,7 @@ export const navigationLinks: NavigationLink[] = [
     accentColor: "primary",
   },
   {
-    to: "/home/suprimentos",
+    to: "/home/suprimentos/painel",
     label: "Suprimentos",
     description: "Controle de materiais, entradas e saídas de itens.",
     icon: Boxes,

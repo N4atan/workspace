@@ -20,7 +20,7 @@ export type LogWithUserType = SuppliesLogType & {
     supply: SuppliesType;
 };
 
-async function getAuthorizedSession() {
+async function getAuthorizedSession(requiredRoute = "/home/suprimentos/painel") {
     const session = await auth.api.getSession({
         headers: await headers(),
     });
@@ -29,7 +29,7 @@ async function getAuthorizedSession() {
         return { session: null, error: "Usuário não autenticado!" };
     }
 
-    if (!hasPermission(session.user.role, "/home/suprimentos")) {
+    if (!hasPermission(session.user.role, requiredRoute)) {
         return { session: null, error: "Você não tem permissão!" };
     }
 
@@ -57,7 +57,7 @@ export async function createSupplier(formData: FormData): Promise<ApiResponse<Su
 
         await db.insert(supplies).values(payload);
 
-        revalidatePath('/home/suprimentos');
+        revalidatePath('/home/suprimentos/painel');
 
         return {
             success: true,
@@ -102,9 +102,48 @@ export async function getAllSupplies(): Promise<ApiResponse<SuppliesType[]>> {
     }
 }
 
+export async function getSupplyById(id: string): Promise<ApiResponse<SuppliesType | null>> {
+    try {
+        const { session, error } = await getAuthorizedSession("/home/suprimentos/movimentar");
+        if (!session) {
+            return {
+                success: false,
+                message: error,
+                data: null,
+            };
+        }
+
+        const [item] = await db
+            .select()
+            .from(supplies)
+            .where(eq(supplies.id, id));
+
+        if (!item) {
+            return {
+                success: false,
+                message: "Item não encontrado!",
+                data: null,
+            };
+        }
+
+        return {
+            success: true,
+            message: "Item carregado com sucesso!",
+            data: item,
+        };
+    } catch (error) {
+        return {
+            success: false,
+            error: String(error),
+            message: "Erro Interno!",
+            data: null,
+        };
+    }
+}
+
 export async function createMovementLog(formData: FormData): Promise<ApiResponse<SuppliesLogType | null>> {
     try {
-        const { session, error } = await getAuthorizedSession();
+        const { session, error } = await getAuthorizedSession("/home/suprimentos/movimentar");
         if (!session) {
             return {
                 success: false,
@@ -114,15 +153,41 @@ export async function createMovementLog(formData: FormData): Promise<ApiResponse
         }
 
         const rawData = Object.fromEntries(formData);
+        const qty = Number(rawData.quantity);
+        const movType = rawData.mov_type === "ENTRADA" ? "ENTRADA" : "SAIDA";
+
+        if (!Number.isFinite(qty) || qty <= 0) {
+            return {
+                success: false,
+                message: "Informe uma quantidade válida maior que zero!",
+                data: null,
+            };
+        }
 
         const [supply] = await db
             .select()
             .from(supplies)
             .where(eq(supplies.id, rawData.supplyId as string));
 
-        const newQuantity = rawData.mov_type === 'ENTRADA'
-            ? supply.quantity + Number(rawData.quantity)
-            : supply.quantity - Number(rawData.quantity);
+        if (!supply) {
+            return {
+                success: false,
+                message: "Item não encontrado!",
+                data: null,
+            };
+        }
+
+        if (movType === "SAIDA" && supply.quantity < qty) {
+            return {
+                success: false,
+                message: "Quantidade insuficiente em estoque!",
+                data: null,
+            };
+        }
+
+        const newQuantity = movType === 'ENTRADA'
+            ? supply.quantity + qty
+            : supply.quantity - qty;
 
         await db
             .update(supplies)
@@ -133,12 +198,16 @@ export async function createMovementLog(formData: FormData): Promise<ApiResponse
             id: crypto.randomUUID(),
             userId: session.user.id,
             supplyId: supply.id,
-            ...rawData,
+            school: (rawData.school as string) || supply.school,
+            mov_type: movType,
+            quantity: qty,
+            observation: (rawData.observation as string) || null,
         } as SuppliesLogType;
 
         await db.insert(suppliesLog).values(payload);
 
-        revalidatePath('/home/suprimentos');
+        revalidatePath('/home/suprimentos/painel');
+        revalidatePath(`/home/suprimentos/movimentar/${supply.id}`);
 
         return {
             success: true,
@@ -210,7 +279,7 @@ export async function deleteSupplier(idItem: string): Promise<ApiResponse<Suppli
 
         await db.delete(supplies).where(eq(supplies.id, idItem));
 
-        revalidatePath('/home/suprimentos');
+        revalidatePath('/home/suprimentos/painel');
 
         return {
             success: true,
