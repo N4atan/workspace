@@ -1,12 +1,30 @@
 import { getSupplyById } from "@/actions/suprimentos/supplies-actions";
 import { AlertCircle } from "lucide-react";
+import { Suspense } from "react";
 import { MovimentarItemForm } from "./_components/MovimentarItemForm";
 
 interface MovimentarPageProps {
     params: Promise<{ id: string }>;
 }
 
-export default async function MovimentarItemPage({ params }: MovimentarPageProps) {
+function MovimentarLoadingSkeleton() {
+    return (
+        <section className="w-full max-w-md mx-auto px-4 py-4">
+            <div className="bg-base-100 border border-base-300 rounded-xl shadow-sm p-5 space-y-4">
+                <div className="skeleton h-6 w-48" />
+                <div className="skeleton h-16 w-full rounded-lg" />
+                <div className="grid grid-cols-2 gap-3">
+                    <div className="skeleton h-12 w-full rounded-lg" />
+                    <div className="skeleton h-12 w-full rounded-lg" />
+                </div>
+                <div className="skeleton h-10 w-full rounded-lg" />
+                <div className="skeleton h-10 w-full rounded-lg" />
+            </div>
+        </section>
+    );
+}
+
+async function MovimentarItemLoader({ params }: MovimentarPageProps) {
     const { id } = await params;
     const response = await getSupplyById(id);
 
@@ -32,5 +50,13 @@ export default async function MovimentarItemPage({ params }: MovimentarPageProps
         <section className="w-full max-w-md mx-auto px-4 py-4">
             <MovimentarItemForm initialItem={response.data} />
         </section>
+    );
+}
+
+export default function MovimentarItemPage({ params }: MovimentarPageProps) {
+    return (
+        <Suspense fallback={<MovimentarLoadingSkeleton />}>
+            <MovimentarItemLoader params={params} />
+        </Suspense>
     );
 }
