@@ -83,6 +83,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     />
                 </div>
 
+                
+
+                
+
                 <main
                     data-bg-dark={isDark ? "true" : undefined}
                     style={bgColor ? { backgroundColor: bgColor } : undefined}

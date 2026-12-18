@@ -1,5 +1,9 @@
 import { sql } from "drizzle-orm";
 import { sqliteTable, text, integer, index, int } from "drizzle-orm/sqlite-core";
+import {
+  ASSET_CATEGORY_VALUES,
+  ASSET_STATUS_VALUES,
+} from "@/src/lib/patrimonio";
 
 export const user = sqliteTable("user", {
   id: text("id").primaryKey(),
@@ -17,7 +21,7 @@ export const user = sqliteTable("user", {
     .$onUpdate(() => /* @__PURE__ */ new Date())
     .notNull(),
   role: text("role").notNull().default("user"),
-  
+
   // Campos do Plugin Admin
   banned: integer("banned", { mode: "boolean" }).default(false),
   banReason: text("ban_reason"),
@@ -41,7 +45,7 @@ export const session = sqliteTable(
     userId: text("user_id")
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
-      
+
     // Campo do Plugin Admin
     impersonatedBy: text("impersonated_by"),
   },
@@ -121,7 +125,7 @@ export const supplies = sqliteTable('supplies', {
     .notNull(),
   userId: text('user_id')
     .notNull()
-    .references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' }) 
+    .references(() => user.id, { onDelete: 'cascade', onUpdate: 'cascade' })
 });
 
 export const suppliesLog = sqliteTable('supplies_log', {
@@ -159,3 +163,25 @@ export const timesheet = sqliteTable('timesheet', {
     .default(sql`(cast(unixepoch('subsecond') * 1000 as integer))`)
     .notNull(),
 })
+
+
+export const schools = sqliteTable('schools', {
+  id: text('id').primaryKey().unique(),
+  name: text('name').notNull(),
+})
+
+export const rooms = sqliteTable('rooms', {
+  id: text('id').primaryKey().unique(),
+  name: text('name').notNull(),
+  schoolId: text('school_id').notNull().references(() => schools.id, { onDelete: 'cascade', onUpdate: 'cascade' }),
+})
+
+export const assets = sqliteTable('assets', {
+  id: text('id').primaryKey().unique(),
+  description: text('description').notNull(),
+  tag: text('tag').notNull(),
+  category: text('category', { enum: ASSET_CATEGORY_VALUES }).notNull(),
+  status: text('status', { enum: ASSET_STATUS_VALUES }).notNull().default('ATIVO'),
+  roomId: text('room_id').notNull().references(() => rooms.id, { onDelete: 'set null', onUpdate: 'cascade' }),
+})
+
